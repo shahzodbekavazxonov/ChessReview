@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessReview — Bepul O'yin Tahlili (Chess.com uslubida)</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+  <script src="lib/chess.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/pieces/wN.svg" alt="Knight" class="brand-icon" />
+      <div>
+        <h1>ChessReview</h1>
+        <span class="subtitle">Cheksiz bepul PGN tahlil • Stockfish dvigateli</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-new-pgn" class="btn btn-primary">+ Yangi PGN tahlil</button>
+      <button id="btn-flip" class="btn btn-secondary" title="Taxtani aylantirish (F)">⇅ Aylantirish</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Eval Bar + Chessboard -->
+    <section class="board-section">
+      <div class="player-bar" id="top-player">
+        <div class="player-info">
+          <span class="color-dot black"></span>
+          <span class="player-name" id="top-player-name">Qoralar</span>
+          <span class="player-elo" id="top-player-elo"></span>
+        </div>
+        <div class="accuracy-pill hidden" id="top-accuracy">--%</div>
+      </div>
+
+      <div class="board-row">
+        <div class="eval-bar-wrap" title="Stockfish bahosi">
+          <div class="eval-bar-black" id="eval-bar-black"></div>
+          <span class="eval-score top" id="eval-score-top"></span>
+          <span class="eval-score bottom" id="eval-score-bottom">0.0</span>
+        </div>
+
+        <div class="board-container" id="board-container">
+          <div class="board" id="board"></div>
+          <svg class="arrow-overlay" id="arrow-overlay" viewBox="0 0 800 800"></svg>
+        </div>
+      </div>
+
+      <div class="player-bar" id="bottom-player">
+        <div class="player-info">
+          <span class="color-dot white"></span>
+          <span class="player-name" id="bottom-player-name">Oqlar</span>
+          <span class="player-elo" id="bottom-player-elo"></span>
+        </div>
+        <div class="accuracy-pill hidden" id="bottom-accuracy">--%</div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="btn-first" class="ctrl-btn" title="Boshiga (Home)">⏮</button>
+        <button id="btn-prev" class="ctrl-btn" title="Oldingi yurish (←)">◀</button>
+        <button id="btn-play" class="ctrl-btn" title="Avto-ijro (Space)">▶</button>
+        <button id="btn-next" class="ctrl-btn" title="Keyingi yurish (→)">▶</button>
+        <button id="btn-last" class="ctrl-btn" title="Oxiriga (End)">⏭</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Coach Review, Summary, Eval Graph, Move List -->
+    <aside class="sidebar">
+      <!-- Progress Banner -->
+      <div class="progress-card hidden" id="progress-card">
+        <div class="progress-header">
+          <span id="progress-text">Tahlil qilinmoqda...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Coach Card (Current Move Review) -->
+      <div class="card coach-card" id="coach-card">
+        <div class="coach-header">
+          <div class="coach-avatar">
+            <img src="assets/pieces/wK.svg" alt="Coach" />
+          </div>
+          <div class="coach-move-meta">
+            <div class="move-badge-row">
+              <span class="class-badge" id="coach-badge">★</span>
+              <span class="coach-move-title" id="coach-title">O'yin tahliliga xush kelibsiz</span>
+            </div>
+            <div class="coach-eval-line" id="coach-eval-line">PGN kiriting yoki namunaviy o'yinni tanlang</div>
+          </div>
+        </div>
+        <p class="coach-comment" id="coach-comment">
+          Chess.com yoki Lichess'dan PGN matnini nusxalab tashlang — har bir yurishingiz Stockfish yordamida chuqur tahlil qilinadi va eng yaxshi tavsiyalar ko'rsatiladi.
+        </p>
+        <div class="best-move-box hidden" id="best-move-box">
+          <span>Tavsiya etilgan yurish:</span>
+          <strong id="best-move-san"></strong>
+          <button id="btn-show-best" class="btn-mini">Taxtada ko'rsat</button>
+        </div>
+      </div>
+
+      <!-- Eval Graph -->
+      <div class="card graph-card">
+        <div class="card-title-row">
+          <span>Ustunlik grafigi</span>
+          <span class="opening-name" id="opening-name"></span>
+        </div>
+        <div class="graph-wrap">
+          <svg id="eval-graph" viewBox="0 0 400 84" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <!-- Tabs: Moves / Summary -->
+      <div class="card tabs-card">
+        <div class="tabs-header">
+          <button class="tab-btn active" data-tab="moves">Yurishlar</button>
+          <button class="tab-btn" data-tab="summary">Umumiy hisobot</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-moves">
+          <div class="moves-list" id="moves-list">
+            <div class="empty-state">Hali o'yin yuklanmagan.</div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-summary">
+          <div class="summary-grid" id="summary-grid">
+            <div class="empty-state">Tahlil tugagach umumiy statistika chiqadi.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- PGN Input Modal -->
+  <div class="modal-backdrop" id="pgn-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>PGN yuklash va tahlil qilish</h2>
+        <button class="modal-close" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="pgn-input" class="field-label">PGN matnini yoki Chess.com o'yin havolasini (URL) shu yerga qo'ying:</label>
+        <textarea id="pgn-input" rows="8" placeholder='https://www.chess.com/game/live/189736043034?username=shahzod_068&#10;&#10;yoki PGN matni:&#10;[Event "Live Chess"]&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea>
+
+        <div class="modal-options">
+          <div class="option-group">
+            <label for="pgn-file" class="btn btn-secondary btn-file">
+              📁 .pgn fayl tanlash
+              <input type="file" id="pgn-file" accept=".pgn,.txt" hidden />
+            </label>
+          </div>
+          <div class="option-group">
+            <label for="depth-select" class="field-label-inline">Tahlil chuqurligi:</label>
+            <select id="depth-select">
+              <option value="10">Tezkor (Depth 10)</option>
+              <option value="13" selected>Muvozanatli (Depth 13)</option>
+              <option value="16">Chuqur (Depth 16)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="samples-row">
+          <span>Namunaviy o'yinlar:</span>
+          <button class="sample-btn" data-sample="opera">Opera Game (Morphy)</button>
+          <button class="sample-btn" data-sample="blunder">Taktik o'yin (Xatolar bilan)</button>
+        </div>
+
+        <div class="modal-error hidden" id="modal-error"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-analyze" class="btn btn-primary btn-lg">🔍 O'yinni tahlil qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=4"></script>
+</body>
+</html>
